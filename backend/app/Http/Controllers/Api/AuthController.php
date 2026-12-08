@@ -7,6 +7,7 @@ use App\Models\MobileOtp;
 use App\Models\User;
 use App\Support\Account;
 use App\Support\Hub;
+use App\Support\SeedAccounts;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
@@ -232,6 +233,32 @@ class AuthController extends Controller
 
         return response()->json([
             'message' => 'Mobile number verified.',
+            'user' => Account::user($user->fresh('studentProfile')),
+        ]);
+    }
+
+    public function changePassword(Request $request)
+    {
+        $data = $request->validate([
+            'current_password' => ['required', 'string'],
+            'password' => ['required', 'confirmed', PasswordRule::min(12)->mixedCase()->numbers()],
+        ]);
+        $user = $request->user();
+        if (! Hash::check($data['current_password'], $user->password)) {
+            return response()->json(['message' => 'The current password is not correct.', 'errors' => ['current_password' => ['The current password is not correct.']]], 422);
+        }
+        if (SeedAccounts::isForbidden($data['password']) || hash_equals($data['current_password'], $data['password'])) {
+            return response()->json(['message' => 'Choose a password that is not a known default and is different from the current one.', 'errors' => ['password' => ['Choose a different password that is not a known default.']]], 422);
+        }
+
+        $user->forceFill([
+            'password' => $data['password'],
+            'must_change_password' => false,
+        ])->save();
+        Hub::log($user->id, 'auth.password_changed', $user);
+
+        return response()->json([
+            'message' => 'Password updated.',
             'user' => Account::user($user->fresh('studentProfile')),
         ]);
     }

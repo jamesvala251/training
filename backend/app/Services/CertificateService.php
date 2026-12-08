@@ -52,7 +52,7 @@ class CertificateService
         ])->setPaper('a4', 'landscape');
 
         $path = 'certificates/'.$code.'.pdf';
-        Storage::disk('public')->put($path, $pdf->output());
+        Storage::disk('local')->put($path, $pdf->output());
         $certificate->update(['file_path' => $path]);
 
         $enrollment->update(['status' => 'completed']);
@@ -72,6 +72,41 @@ class CertificateService
         Hub::log($admin->id, 'certificate.revoked', $certificate, ['reason' => $reason]);
 
         return $certificate;
+    }
+
+    public function relocatePublicFiles(): int
+    {
+        $public = Storage::disk('public');
+        $private = Storage::disk('local');
+        $moved = 0;
+
+        if (! $public->directoryExists('certificates')) {
+            return 0;
+        }
+
+        foreach ($public->files('certificates') as $path) {
+            if (! str_ends_with(strtolower($path), '.pdf')) {
+                continue;
+            }
+            $bytes = $public->get($path);
+            $private->put($path, $bytes);
+            if ($private->exists($path) && $private->size($path) === strlen($bytes)) {
+                $public->delete($path);
+                $moved++;
+            }
+        }
+
+        return $moved;
+    }
+
+    public function download(Certificate $certificate)
+    {
+        $disk = Storage::disk('local');
+        if (! $certificate->file_path || ! $disk->exists($certificate->file_path)) {
+            abort(404, 'Certificate file is not available.');
+        }
+
+        return $disk->download($certificate->file_path, $certificate->certificate_code.'.pdf');
     }
 
     private function code(): string

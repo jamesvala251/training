@@ -373,6 +373,11 @@ class AdminController extends Controller
         return response()->json(['message' => 'Certificate '.$certificate->certificate_code.' issued.', 'data' => $certificate]);
     }
 
+    public function certificateFile(Certificate $certificate)
+    {
+        return $this->certificates->download($certificate);
+    }
+
     public function revokeCertificate(Request $request, Certificate $certificate)
     {
         $data = $request->validate(['reason' => ['required', 'string', 'max:1000']]);

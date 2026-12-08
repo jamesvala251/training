@@ -6,6 +6,9 @@
     RewriteEngine On
     RewriteBase /
 
+    # Certificate PDFs are private. Do not serve anything left under this path.
+    RewriteRule ^storage/certificates(/|$) - [F,L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

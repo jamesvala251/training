@@ -6,6 +6,7 @@ use App\Models\Coupon;
 use App\Models\Enrollment;
 use App\Models\Payment;
 use App\Support\Hub;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Razorpay\Api\Api;
@@ -76,39 +77,137 @@ class PaymentService
 
     public function markPaid(Payment $payment, ?string $paymentId, ?string $signature): Payment
     {
-        if ($payment->status === 'paid') {
-            return $payment;
+        $newlyPaid = false;
+        $paid = DB::transaction(function () use ($payment, $paymentId, $signature, &$newlyPaid) {
+            $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
+            if ($locked->status === 'paid') {
+                return $locked;
+            }
+
+            $this->assertPayable($locked, $paymentId);
+
+            $alreadyPaid = Payment::where('enrollment_id', $locked->enrollment_id)
+                ->where('status', 'paid')
+                ->where('id', '!=', $locked->id)
+                ->lockForUpdate()
+                ->exists();
+            if ($alreadyPaid) {
+                throw ValidationException::withMessages([
+                    'payment' => 'This enrollment already has a successful payment.',
+                ]);
+            }
+
+            $locked->forceFill([
+                'status' => 'paid',
+                'razorpay_payment_id' => $paymentId,
+                'razorpay_signature' => $signature,
+                'receipt_no' => $locked->receipt_no ?: $this->receiptNumber(),
+                'paid_enrollment_guard' => $locked->enrollment_id,
+            ])->save();
+
+            if ($locked->coupon_id) {
+                Coupon::where('id', $locked->coupon_id)->increment('used_count');
+            }
+
+            $enrollment = Enrollment::whereKey($locked->enrollment_id)->lockForUpdate()->first();
+            $batch = $enrollment?->batch;
+            $enrollment?->forceFill([
+                'status' => 'active',
+                'payment_status' => 'paid',
+                'start_date' => $batch?->start_date,
+                'end_date' => $batch?->end_date,
+            ])->save();
+
+            $newlyPaid = true;
+
+            return $locked->fresh();
+        });
+
+        if ($newlyPaid) {
+            $paid->loadMissing('user', 'program');
+            Hub::notify(
+                $paid->user,
+                'payment',
+                'Payment confirmed',
+                'Your payment for '.$paid->program->title.' is confirmed. Receipt '.$paid->receipt_no.'. Your internship is now active.'
+            );
+            Hub::log($paid->user_id, 'payment.paid', $paid, [
+                'amount' => $paid->amount,
+                'order_id' => $paid->razorpay_order_id,
+            ]);
         }
 
-        $payment->forceFill([
-            'status' => 'paid',
-            'razorpay_payment_id' => $paymentId,
-            'razorpay_signature' => $signature,
-            'receipt_no' => $payment->receipt_no ?: $this->receiptNumber(),
-        ])->save();
+        return $paid;
+    }
 
-        if ($payment->coupon_id) {
-            Coupon::where('id', $payment->coupon_id)->increment('used_count');
+    public function webhookSignatureValid(string $body, string $secret, string $signature): bool
+    {
+        if ($secret === '') {
+            return false;
+        }
+        $expected = hash_hmac('sha256', $body, $secret);
+
+        return strlen($signature) === strlen($expected) && hash_equals($expected, $signature);
+    }
+
+    public function applyWebhook(array $payload): array
+    {
+        $event = (string) ($payload['event'] ?? '');
+        $entity = $payload['payload']['payment']['entity'] ?? null;
+        if (! is_array($entity)) {
+            return ['status' => 200, 'body' => ['ok' => true]];
         }
 
-        $enrollment = $payment->enrollment;
-        $batch = $enrollment->batch;
-        $enrollment->forceFill([
-            'status' => 'active',
-            'payment_status' => 'paid',
-            'start_date' => $batch?->start_date,
-            'end_date' => $batch?->end_date,
-        ])->save();
+        $orderId = (string) ($entity['order_id'] ?? '');
+        if (str_starts_with($orderId, 'demo_')) {
+            Hub::log(null, 'payment.webhook.rejected', null, ['reason' => 'demo_order', 'order_id' => $orderId]);
 
-        Hub::notify(
-            $payment->user,
-            'payment',
-            'Payment confirmed',
-            'Your payment for '.$payment->program->title.' is confirmed. Receipt '.$payment->receipt_no.'. Your internship is now active.'
-        );
-        Hub::log($payment->user_id, 'payment.paid', $payment, ['amount' => $payment->amount]);
+            return ['status' => 422, 'body' => ['message' => 'Demo orders cannot be confirmed by webhook.']];
+        }
 
-        return $payment;
+        $payment = Payment::where('razorpay_order_id', $orderId)->first();
+        if (! $payment || $payment->razorpay_order_id !== $orderId) {
+            Hub::log(null, 'payment.webhook.ignored', null, ['reason' => 'unknown_order', 'order_id' => $orderId, 'event' => $event]);
+
+            return ['status' => 200, 'body' => ['ok' => true]];
+        }
+
+        if ($event === 'payment.captured') {
+            $check = $this->capturedAmountMatches($payment, $entity);
+            if ($check !== null) {
+                Hub::log($payment->user_id, 'payment.webhook.rejected', $payment, $check + ['order_id' => $orderId]);
+
+                return ['status' => 422, 'body' => ['message' => 'Captured payment does not match the order.']];
+            }
+            try {
+                $this->markPaid($payment, $entity['id'] ?? null, null);
+            } catch (ValidationException $e) {
+                Hub::log($payment->user_id, 'payment.webhook.rejected', $payment, [
+                    'reason' => 'duplicate_enrollment',
+                    'order_id' => $orderId,
+                ]);
+
+                return ['status' => 409, 'body' => ['message' => 'This enrollment already has a successful payment.']];
+            }
+
+            return ['status' => 200, 'body' => ['ok' => true]];
+        }
+
+        if ($event === 'payment.failed') {
+            $this->markFailed($payment, $entity['id'] ?? null);
+
+            return ['status' => 200, 'body' => ['ok' => true]];
+        }
+
+        if (in_array($event, ['refund.processed', 'payment.refunded'], true)) {
+            $this->markRefunded($payment);
+
+            return ['status' => 200, 'body' => ['ok' => true]];
+        }
+
+        Hub::log($payment->user_id, 'payment.webhook.ignored', $payment, ['event' => $event, 'order_id' => $orderId]);
+
+        return ['status' => 200, 'body' => ['ok' => true]];
     }
 
     public function verifySignature(string $orderId, string $paymentId, string $signature): bool
@@ -141,6 +240,75 @@ class PaymentService
         }
 
         return 'demo_'.Str::uuid();
+    }
+
+    private function assertPayable(Payment $payment, ?string $paymentId): void
+    {
+        $demoOrder = str_starts_with((string) $payment->razorpay_order_id, 'demo_');
+        $demoPayment = str_starts_with((string) $paymentId, 'demo_');
+        if (($demoOrder || $demoPayment) && ! app()->environment(['local', 'testing'])) {
+            throw ValidationException::withMessages(['payment' => 'Demo payments cannot activate an enrollment.']);
+        }
+    }
+
+    private function capturedAmountMatches(Payment $payment, array $entity): ?array
+    {
+        $currency = strtoupper((string) ($entity['currency'] ?? ''));
+        $amount = $entity['amount'] ?? null;
+        $expected = (int) round(((float) $payment->amount) * 100);
+        if ($currency !== 'INR' || ! is_numeric($amount) || (int) $amount !== $expected) {
+            return [
+                'reason' => 'amount_mismatch',
+                'expected_paise' => $expected,
+                'captured_paise' => is_numeric($amount) ? (int) $amount : null,
+                'currency' => $currency,
+            ];
+        }
+
+        return null;
+    }
+
+    private function markFailed(Payment $payment, ?string $paymentId): void
+    {
+        DB::transaction(function () use ($payment, $paymentId) {
+            $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
+            if (in_array($locked->status, ['paid', 'refunded'], true)) {
+                Hub::log($locked->user_id, 'payment.webhook.ignored', $locked, ['reason' => 'failed_after_'.$locked->status]);
+
+                return;
+            }
+            $locked->forceFill([
+                'status' => 'failed',
+                'razorpay_payment_id' => $paymentId ?: $locked->razorpay_payment_id,
+            ])->save();
+            $otherPaid = Payment::where('enrollment_id', $locked->enrollment_id)->where('status', 'paid')->exists();
+            if (! $otherPaid) {
+                Enrollment::whereKey($locked->enrollment_id)->update(['payment_status' => 'failed']);
+            }
+            Hub::log($locked->user_id, 'payment.failed', $locked, ['order_id' => $locked->razorpay_order_id]);
+        });
+    }
+
+    private function markRefunded(Payment $payment): void
+    {
+        DB::transaction(function () use ($payment) {
+            $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
+            if ($locked->status === 'refunded') {
+                return;
+            }
+            $locked->forceFill([
+                'status' => 'refunded',
+                'paid_enrollment_guard' => null,
+            ])->save();
+            $otherPaid = Payment::where('enrollment_id', $locked->enrollment_id)->where('status', 'paid')->exists();
+            if (! $otherPaid) {
+                Enrollment::whereKey($locked->enrollment_id)->update([
+                    'payment_status' => 'refunded',
+                    'status' => 'rejected',
+                ]);
+            }
+            Hub::log($locked->user_id, 'payment.refunded', $locked, ['order_id' => $locked->razorpay_order_id]);
+        });
     }
 
     private function receiptNumber(): string

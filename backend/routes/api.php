@@ -26,6 +26,9 @@ Route::get('/email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail']);
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
+    Route::post('/password/change', [AuthController::class, 'changePassword']);
+
+    Route::middleware('password.fresh')->group(function () {
     Route::get('/profile', [AuthController::class, 'profile']);
     Route::put('/profile', [AuthController::class, 'updateProfile']);
     Route::post('/email/resend', [AuthController::class, 'resendEmail']);
@@ -50,9 +53,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/payments/{payment}/receipt', [StudentController::class, 'receipt']);
         Route::post('/payments/order', [PaymentController::class, 'order']);
         Route::post('/payments/verify', [PaymentController::class, 'verify']);
-        Route::post('/payments/demo', [PaymentController::class, 'demo']);
         Route::get('/notifications', [StudentController::class, 'notifications']);
         Route::post('/support', [StudentController::class, 'support']);
+        if (app()->environment(['local', 'testing'])) {
+            Route::post('/payments/demo', [PaymentController::class, 'demo']);
+        }
     });
 
     Route::middleware('role:mentor')->prefix('mentor')->group(function () {
@@ -89,6 +94,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/coupons', [AdminController::class, 'storeCoupon']);
         Route::get('/certificates', [AdminController::class, 'certificateIndex']);
         Route::get('/certificates/eligible', [AdminController::class, 'eligible']);
+        Route::get('/certificates/{certificate}/file', [AdminController::class, 'certificateFile']);
         Route::post('/certificates/issue', [AdminController::class, 'issueCertificate']);
         Route::post('/certificates/{certificate}/revoke', [AdminController::class, 'revokeCertificate']);
         Route::get('/testimonials', [AdminController::class, 'testimonials']);
@@ -99,5 +105,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/reports', [AdminController::class, 'reports']);
         Route::get('/settings', [AdminController::class, 'settings']);
         Route::put('/settings', [AdminController::class, 'updateSettings']);
+    });
     });
 });

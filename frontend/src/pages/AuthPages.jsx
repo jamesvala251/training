@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import api, { errMsg } from '../api';
 import { useAuth } from '../AuthContext';
 import Seo from '../components/Seo';
@@ -30,9 +30,15 @@ export function Login() {
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
 
+  const destination = (account) => (
+    account.must_change_password
+      ? '/change-password'
+      : account.role === 'admin' ? '/admin' : account.role === 'mentor' ? '/mentor' : '/student'
+  );
+
   useEffect(() => {
     if (!user) return;
-    navigate(user.role === 'admin' ? '/admin' : user.role === 'mentor' ? '/mentor' : '/student', { replace: true });
+    navigate(destination(user), { replace: true });
   }, [user, navigate]);
 
   async function submit(e) {
@@ -40,7 +46,7 @@ export function Login() {
     setError('');
     try {
       const next = await login(form);
-      navigate(next.role === 'admin' ? '/admin' : next.role === 'mentor' ? '/mentor' : '/student');
+      navigate(next.must_change_password ? '/change-password' : next.role === 'admin' ? '/admin' : next.role === 'mentor' ? '/mentor' : '/student');
     } catch (err) {
       setError(errMsg(err));
     }
@@ -209,6 +215,42 @@ export function ResetPassword() {
         <input className="form-control" type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
         <input className="form-control" type="password" placeholder="New password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
         <input className="form-control" type="password" placeholder="Confirm password" required value={form.password_confirmation} onChange={(e) => setForm({ ...form, password_confirmation: e.target.value })} />
+        <button className="btn btn-navy">Update password</button>
+      </form>
+    </Shell>
+  );
+}
+
+export function ChangePassword() {
+  const { user, refresh } = useAuth();
+  const navigate = useNavigate();
+  const [form, setForm] = useState({ current_password: '', password: '', password_confirmation: '' });
+  const [error, setError] = useState('');
+
+  if (!user) return <Navigate to="/login" replace />;
+
+  async function submit(e) {
+    e.preventDefault();
+    setError('');
+    try {
+      const { data } = await api.post('/password/change', form);
+      refresh(data.user);
+      navigate(data.user.role === 'admin' ? '/admin' : data.user.role === 'mentor' ? '/mentor' : '/student', { replace: true });
+    } catch (err) {
+      setError(errMsg(err));
+    }
+  }
+
+  return (
+    <Shell title="Choose a new password.">
+      <Seo title="Change password" description="Replace the temporary Internship Hub password." />
+      <h2 className="h4 mb-3">Change password</h2>
+      <p className="text-secondary">This account is still using a seeded password. Set a new one before opening the dashboard.</p>
+      {error && <div className="alert alert-warning">{error}</div>}
+      <form onSubmit={submit} className="d-grid gap-3">
+        <input className="form-control" type="password" placeholder="Current password" required value={form.current_password} onChange={(e) => setForm({ ...form, current_password: e.target.value })} />
+        <input className="form-control" type="password" placeholder="New password" minLength={12} required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+        <input className="form-control" type="password" placeholder="Confirm new password" required value={form.password_confirmation} onChange={(e) => setForm({ ...form, password_confirmation: e.target.value })} />
         <button className="btn btn-navy">Update password</button>
       </form>
     </Shell>

@@ -353,6 +353,10 @@ export function Pay() {
   async function pay() {
     setError('');
     if (info.demo) {
+      if (!import.meta.env.DEV) {
+        setError('Online payment is not available.');
+        return;
+      }
       try {
         const { data } = await api.post('/student/payments/demo', { payment_id: info.payment_id });
         setMessage(data.message);
@@ -404,7 +408,7 @@ export function Pay() {
             <input className="form-control" placeholder="Coupon code" value={coupon} onChange={(e) => setCoupon(e.target.value)} />
             <button className="btn btn-line" type="button" onClick={() => load(coupon).catch((e) => setError(errMsg(e)))}>Apply</button>
           </div>
-          {info.demo && <p className="small text-secondary">Razorpay keys are not configured, so this local server will confirm the order itself. Add live or test keys before taking real payments.</p>}
+          {info.demo && import.meta.env.DEV && <p className="small text-secondary">Razorpay keys are not configured, so this local server will confirm the order itself. Add live or test keys before taking real payments.</p>}
           <button className="btn btn-violet" onClick={pay} disabled={!!message}>Pay {inr(info.amount)}</button>
         </div>
       )}

@@ -13,11 +13,17 @@ use App\Models\User;
 use App\Models\WeeklyModule;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
+use App\Support\SeedAccounts;
+use RuntimeException;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        if (app()->environment('production') && SeedAccounts::isForbidden(env('SEED_PASSWORD'))) {
+            throw new RuntimeException('Refusing to seed production with a missing or known default SEED_PASSWORD.');
+        }
+
         foreach ([
             ['admin', 'Administrator'],
             ['mentor', 'Mentor'],
@@ -126,8 +132,6 @@ class DatabaseSeeder extends Seeder
         }
 
         unset($admin);
-
-        $this->call(SampleDataSeeder::class);
     }
 
     private function catalog(): array

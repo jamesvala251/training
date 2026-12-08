@@ -8,7 +8,7 @@ import About from './pages/About';
 import Contact from './pages/Contact';
 import CityPage from './pages/CityPage';
 import VerifyCertificate from './pages/VerifyCertificate';
-import { ForgotPassword, Login, Register, ResetPassword, VerifyEmail } from './pages/AuthPages';
+import { ForgotPassword, Login, Register, ResetPassword, VerifyEmail, ChangePassword } from './pages/AuthPages';
 import {
   Assignments, Certificates, Feedback, InternshipDetail, Internships, Materials, Pay, Payments,
   Profile, Projects, StudentDashboard, Support,
@@ -39,6 +39,7 @@ export default function App() {
       <Route path="forgot-password" element={<ForgotPassword />} />
       <Route path="reset-password/:token" element={<ResetPassword />} />
       <Route path="email/verify/:id/:hash" element={<VerifyEmail />} />
+      <Route path="change-password" element={<ChangePassword />} />
 
       <Route path="student" element={<Protected role="student"><StudentDashboard /></Protected>} />
       <Route path="student/internships" element={<Protected role="student"><Internships /></Protected>} />

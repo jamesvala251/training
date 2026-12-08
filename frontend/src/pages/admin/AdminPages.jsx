@@ -377,12 +377,15 @@ export function AdminCertificates() {
         <article key={row.id} className="panel p-3 mb-2">
           <strong>{row.certificate_id}</strong> · {row.student} · {row.program}
           <div className="small">{row.revoked ? `Revoked: ${row.revoke_reason}` : 'Valid'}</div>
-          {!row.revoked && <button className="btn btn-line btn-sm mt-2" onClick={async () => {
+          <div className="d-flex gap-2 mt-2">
+            <button className="btn btn-line btn-sm" onClick={() => saveFile(`/admin/certificates/${row.id}/file`, `${row.certificate_id}.pdf`)}>Download</button>
+            {!row.revoked && <button className="btn btn-line btn-sm" onClick={async () => {
             const reason = window.prompt('Why is this certificate being revoked?');
             if (!reason) return;
             await api.post(`/admin/certificates/${row.id}/revoke`, { reason });
             load();
           }}>Revoke</button>}
+          </div>
         </article>
       ))}
     </Shell>

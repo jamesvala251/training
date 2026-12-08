@@ -18,12 +18,18 @@ use App\Models\Testimonial;
 use App\Models\User;
 use App\Models\WeeklyModule;
 use App\Services\CertificateService;
+use App\Support\SeedAccounts;
 use Illuminate\Database\Seeder;
+use RuntimeException;
 
 class SampleDataSeeder extends Seeder
 {
     public function run(): void
     {
+        if (app()->environment('production') && SeedAccounts::isForbidden(env('SEED_PASSWORD'))) {
+            throw new RuntimeException('Refusing to seed production sample accounts with a missing or known default SEED_PASSWORD.');
+        }
+
         $password = env('SEED_PASSWORD', 'ChangeMe@2026');
         $admin = User::where('role', 'admin')->firstOrFail();
         $leadMentor = User::where('email', 'mentor@techinclusive.com')->firstOrFail();

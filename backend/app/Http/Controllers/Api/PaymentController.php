@@ -32,7 +32,8 @@ class PaymentController extends Controller
             'discount' => $payment->discount,
             'program' => $enrollment->program->title,
             'key' => config('services.razorpay.key'),
-            'demo' => str_starts_with($payment->razorpay_order_id, 'demo_') || (float) $payment->amount === 0.0,
+            'demo' => app()->environment(['local', 'testing'])
+                && (str_starts_with($payment->razorpay_order_id, 'demo_') || (float) $payment->amount === 0.0),
         ]);
     }
 
@@ -79,33 +80,14 @@ class PaymentController extends Controller
         $secret = (string) config('services.razorpay.webhook_secret');
         $body = $request->getContent();
         $signature = (string) $request->header('X-Razorpay-Signature');
-        if ($secret === '' || ! hash_equals(hash_hmac('sha256', $body, $secret), $signature)) {
+        if (! $this->payments->webhookSignatureValid($body, $secret, $signature)) {
+            Hub::log(null, 'payment.webhook.rejected', null, ['reason' => 'signature']);
+
             return response()->json(['message' => 'Invalid webhook signature.'], 400);
         }
 
-        $payload = $request->json()->all();
-        $event = $payload['event'] ?? '';
-        $entity = $payload['payload']['payment']['entity'] ?? null;
-        if (! $entity) {
-            return response()->json(['ok' => true]);
-        }
-        $payment = Payment::where('razorpay_order_id', $entity['order_id'] ?? '')->first();
-        if (! $payment) {
-            return response()->json(['ok' => true]);
-        }
-        if ($event === 'payment.captured') {
-            $this->payments->markPaid($payment, $entity['id'] ?? null, null);
-        }
-        if ($event === 'payment.failed') {
-            $payment->update(['status' => 'failed', 'razorpay_payment_id' => $entity['id'] ?? null]);
-            $payment->enrollment()->update(['payment_status' => 'failed']);
-        }
-        if (in_array($event, ['refund.processed', 'payment.refunded'], true)) {
-            $payment->update(['status' => 'refunded']);
-            $payment->enrollment()->update(['payment_status' => 'refunded', 'status' => 'rejected']);
-            Hub::log(null, 'payment.refunded', $payment);
-        }
+        $result = $this->payments->applyWebhook($request->json()->all());
 
-        return response()->json(['ok' => true]);
+        return response()->json($result['body'], $result['status']);
     }
 }

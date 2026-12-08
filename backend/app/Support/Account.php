@@ -19,6 +19,7 @@ class Account
             'whatsapp' => $user->whatsapp,
             'email_verified' => (bool) $user->email_verified_at,
             'mobile_verified' => (bool) $user->mobile_verified_at,
+            'must_change_password' => (bool) $user->must_change_password,
             'college_name' => $profile->college_name ?? null,
             'city' => $profile->city ?? null,
             'state' => $profile->state ?? null,

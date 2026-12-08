@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
 
@@ -9,49 +10,72 @@ const links = [
 
 export default function PublicLayout({ settings }) {
   const { user } = useAuth();
+  const [open, setOpen] = useState(false);
   const phone = (settings?.phone || '919974814949').replace(/\D/g, '');
   const home = user?.role === 'admin' ? '/admin' : user?.role === 'mentor' ? '/mentor' : '/student';
 
   return (
     <>
       <header className="site-nav">
-        <div className="container d-flex align-items-center justify-content-between py-3 gap-3">
-          <Link to="/" className="d-flex align-items-center gap-2">
+        <div className="container nav-bar">
+          <Link to="/" className="brand" onClick={() => setOpen(false)}>
             <span className="brand-mark">TI</span>
             <span>
-              <strong className="d-block lh-1">Tech Inclusive</strong>
-              <small className="text-secondary">Internship Hub</small>
+              <strong>Tech Inclusive</strong>
+              <small>Internship Hub</small>
             </span>
           </Link>
-          <nav className="d-none d-lg-flex align-items-center gap-4">
+          <nav className="d-none d-lg-flex align-items-center gap-1">
             {links.map(([to, label]) => (
               <NavLink key={to} to={to} className="nav-link-quiet">{label}</NavLink>
             ))}
           </nav>
-          <div className="d-flex gap-2">
+          <div className="d-flex align-items-center gap-2">
             {user ? (
               <Link to={home} className="btn btn-navy btn-sm">Dashboard</Link>
             ) : (
               <>
-                <Link to="/login" className="btn btn-line btn-sm">Log in</Link>
+                <Link to="/login" className="btn btn-line btn-sm d-none d-sm-inline-flex">Log in</Link>
                 <Link to="/register" className="btn btn-navy btn-sm">Apply</Link>
               </>
             )}
+            <button
+              type="button"
+              className="nav-toggle d-lg-none"
+              aria-label={open ? 'Close menu' : 'Open menu'}
+              aria-expanded={open}
+              onClick={() => setOpen((value) => !value)}
+            >
+              <i className={`bi ${open ? 'bi-x-lg' : 'bi-list'}`} />
+            </button>
           </div>
         </div>
+        {open && (
+          <nav className="mobile-nav d-lg-none">
+            {links.map(([to, label]) => (
+              <NavLink key={to} to={to} className="nav-link-quiet" onClick={() => setOpen(false)}>{label}</NavLink>
+            ))}
+            {!user && <Link to="/login" className="nav-link-quiet" onClick={() => setOpen(false)}>Log in</Link>}
+          </nav>
+        )}
       </header>
       <Outlet />
       <footer className="site-footer">
         <div className="container">
-          <div className="row g-4">
-            <div className="col-md-4">
-              <h6>Tech Inclusive</h6>
-              <p className="mb-2">Learn. Build. Get Certified.</p>
-              <p className="mb-0 small">{settings?.address || '422, 4th Floor, B/H McDonald Complex, Orchid Plaza, Sama–Savli Road, Vadodara, Gujarat 390024'}</p>
+          <div className="footer-top">
+            <div>
+              <div className="brand footer-brand">
+                <span className="brand-mark">TI</span>
+                <span>
+                  <strong>Tech Inclusive</strong>
+                  <small>Learn. Build. Get Certified.</small>
+                </span>
+              </div>
+              <p className="footer-address">{settings?.address || '422, 4th Floor, B/H McDonald Complex, Orchid Plaza, Sama–Savli Road, Vadodara, Gujarat 390024'}</p>
             </div>
-            <div className="col-md-3">
+            <div>
               <h6>Explore</h6>
-              <div className="d-grid gap-1 small">
+              <div className="d-grid gap-2">
                 <Link to="/programs">Internship programs</Link>
                 <Link to="/internship/vadodara">Vadodara</Link>
                 <Link to="/internship/ahmedabad">Ahmedabad</Link>
@@ -60,25 +84,24 @@ export default function PublicLayout({ settings }) {
                 <Link to="/internship/anand">Anand</Link>
               </div>
             </div>
-            <div className="col-md-3">
+            <div>
               <h6>Contact</h6>
-              <div className="d-grid gap-1 small">
+              <div className="d-grid gap-2">
                 <a href={`mailto:${settings?.email || 'info@techinclusive.com'}`}>{settings?.email || 'info@techinclusive.com'}</a>
                 <a href={`tel:+${phone}`}>+{phone}</a>
                 <span>Mon–Sat, 10:00 AM – 7:00 PM IST</span>
               </div>
             </div>
-            <div className="col-md-2">
+            <div>
               <h6>Account</h6>
-              <div className="d-grid gap-1 small">
+              <div className="d-grid gap-2">
                 <Link to="/login">Student login</Link>
                 <Link to="/register">Register</Link>
                 <Link to="/contact">Enquire</Link>
               </div>
             </div>
           </div>
-          <hr className="border-secondary my-4" />
-          <div className="d-flex justify-content-between small flex-wrap gap-2">
+          <div className="footer-bottom">
             <span>© {new Date().getFullYear()} Tech Inclusive. Vadodara.</span>
             <span>Virtual internships for students across Gujarat and India.</span>
           </div>

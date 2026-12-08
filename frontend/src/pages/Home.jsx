@@ -38,8 +38,8 @@ export default function Home() {
       />
       <section className="hero">
         <div className="container">
-          <div className="row align-items-center g-5">
-            <div className="col-lg-7">
+          <div className="hero-grid">
+            <div>
               <div className="kicker"><i className="bi bi-mortarboard" /> Learn. Build. Get Certified.</div>
               <h1 className="display">Launch your IT career with industry-oriented virtual internships.</h1>
               <p className="lede">Four-week programs from a Vadodara product studio. You study the module, submit the work, and earn a certificate only when a mentor signs off.</p>
@@ -48,17 +48,18 @@ export default function Home() {
                 <Link to="/register" className="btn btn-line">Apply now</Link>
               </div>
             </div>
-            <div className="col-lg-5">
-              <div className="mock">
-                <div className="small mb-2" style={{ opacity: 0.7 }}>Student dashboard · preview</div>
-                <div className="mock-row">
-                  <div className="d-flex justify-content-between"><span>Web Development</span><span>Week 2</span></div>
-                  <div className="bar mt-2"><span /></div>
-                </div>
-                <div className="mock-row d-flex justify-content-between"><span>Assignment</span><span>Submitted</span></div>
-                <div className="mock-row d-flex justify-content-between"><span>Project</span><span>GitHub linked</span></div>
-                <div className="mock-row d-flex justify-content-between"><span>Certificate</span><span>After evaluation</span></div>
+            <div className="mock">
+              <div className="mock-top">
+                <span /><span /><span />
+                <em>Student dashboard</em>
               </div>
+              <div className="mock-row">
+                <div className="d-flex justify-content-between"><span>Web Development</span><span>Week 2</span></div>
+                <div className="bar mt-2"><span /></div>
+              </div>
+              <div className="mock-row d-flex justify-content-between"><span>Assignment</span><span>Submitted</span></div>
+              <div className="mock-row d-flex justify-content-between"><span>Project</span><span>GitHub linked</span></div>
+              <div className="mock-row d-flex justify-content-between"><span>Certificate</span><span>After evaluation</span></div>
             </div>
           </div>
           <div className="stat-strip mt-5">
@@ -105,23 +106,19 @@ export default function Home() {
         <div className="container">
           <div className="kicker">How it works</div>
           <h2 className="display mb-4">From application to certificate</h2>
-          <div className="row g-4">
+          <div className="step-grid">
             {steps.map(([title, copy], index) => (
-              <div className="col-md-6" key={title}>
-                <div className="step">
-                  <span className="step-no">{index + 1}</span>
-                  <div>
-                    <h3 className="h5 mb-1">{title}</h3>
-                    <p className="text-secondary mb-0">{copy}</p>
-                  </div>
-                </div>
-              </div>
+              <article className="step" key={title}>
+                <span className="step-no">{String(index + 1).padStart(2, '0')}</span>
+                <h3 className="h5 mb-1">{title}</h3>
+                <p className="text-secondary mb-0">{copy}</p>
+              </article>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="section">
+      <section className="section why-section">
         <div className="container why-grid">
           <div>
             <div className="kicker">Why Tech Inclusive</div>

@@ -305,11 +305,14 @@ class StudentController extends Controller
 
     public function certificateFile(Request $request, Certificate $certificate)
     {
-        if ($certificate->user_id !== $request->user()->id || $certificate->revoked_at) {
-            abort(403);
+        if ($certificate->user_id !== $request->user()->id) {
+            abort(403, 'That certificate belongs to another student.');
+        }
+        if ($certificate->revoked_at) {
+            abort(403, 'This certificate has been revoked.');
         }
 
-        return Storage::disk('public')->download($certificate->file_path, $certificate->certificate_code.'.pdf');
+        return app(\App\Services\CertificateService::class)->download($certificate);
     }
 
     public function payments(Request $request)

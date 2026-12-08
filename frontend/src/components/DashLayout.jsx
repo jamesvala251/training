@@ -8,11 +8,13 @@ export default function DashLayout({ title, items, children }) {
   return (
     <div className="dash">
       <aside className="sidebar">
-        <NavLink to="/" className="d-flex align-items-center gap-2 px-2 mb-3 text-decoration-none">
+        <NavLink to="/" className="brand px-2 mb-4">
           <span className="brand-mark">TI</span>
-          <strong>Internship Hub</strong>
+          <span>
+            <strong>Internship Hub</strong>
+            <small>Tech Inclusive</small>
+          </span>
         </NavLink>
-        <div className="small text-secondary px-2 mb-3">{user?.name}<br />{user?.role}</div>
         <nav className="d-grid gap-1">
           {items.map((item) => (
             <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => `side-link${isActive ? ' active' : ''}`}>
@@ -21,8 +23,15 @@ export default function DashLayout({ title, items, children }) {
             </NavLink>
           ))}
         </nav>
+        <div className="side-user">
+          <span className="side-avatar">{(user?.name || 'U').slice(0, 1)}</span>
+          <div>
+            <strong>{user?.name}</strong>
+            <small>{user?.role}</small>
+          </div>
+        </div>
         <button
-          className="btn btn-line w-100 mt-4"
+          className="btn btn-line w-100"
           onClick={async () => { await logout(); navigate('/'); }}
         >
           Log out
