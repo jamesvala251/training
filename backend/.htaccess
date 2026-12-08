@@ -1,0 +1,5 @@
+# Keep the Laravel application itself off the web.
+# On Hostinger, set the domain folder to the public directory, not this one.
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>

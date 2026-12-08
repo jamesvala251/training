@@ -1,0 +1,10 @@
+# Frontend dependencies and Vite build
+frontend/node_modules/
+frontend/dist/
+
+# Generated Hostinger upload bundle (vendor copy and env files)
+hostinger-package/
+
+# OS
+.DS_Store
+Thumbs.db
