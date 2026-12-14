@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
+import BrandMark from './BrandMark';
 
 const links = [
-  ['/programs', 'Programs'],
-  ['/about', 'About'],
+  ['/', 'Home'],
+  ['/programs', 'Internship Programs'],
+  ['/#how', 'How It Works'],
+  ['/about', 'About Us'],
   ['/contact', 'Contact'],
 ];
 
@@ -19,7 +22,7 @@ export default function PublicLayout({ settings }) {
       <header className="site-nav">
         <div className="container nav-bar">
           <Link to="/" className="brand" onClick={() => setOpen(false)}>
-            <span className="brand-mark">TI</span>
+            <BrandMark />
             <span>
               <strong>Tech Inclusive</strong>
               <small>Internship Hub</small>
@@ -27,7 +30,9 @@ export default function PublicLayout({ settings }) {
           </Link>
           <nav className="d-none d-lg-flex align-items-center gap-1">
             {links.map(([to, label]) => (
-              <NavLink key={to} to={to} className="nav-link-quiet">{label}</NavLink>
+              to.startsWith('/#')
+                ? <a key={to} href={to} className="nav-link-quiet">{label}</a>
+                : <NavLink key={to} to={to} end={to === '/'} className="nav-link-quiet">{label}</NavLink>
             ))}
           </nav>
           <div className="d-flex align-items-center gap-2">
@@ -35,8 +40,8 @@ export default function PublicLayout({ settings }) {
               <Link to={home} className="btn btn-navy btn-sm">Dashboard</Link>
             ) : (
               <>
-                <Link to="/login" className="btn btn-line btn-sm d-none d-sm-inline-flex">Log in</Link>
-                <Link to="/register" className="btn btn-navy btn-sm">Apply</Link>
+                <Link to="/login" className="btn btn-line btn-sm d-none d-sm-inline-flex">Login</Link>
+                <Link to="/programs" className="btn btn-navy btn-sm">Explore Internships</Link>
               </>
             )}
             <button
@@ -53,7 +58,9 @@ export default function PublicLayout({ settings }) {
         {open && (
           <nav className="mobile-nav d-lg-none">
             {links.map(([to, label]) => (
-              <NavLink key={to} to={to} className="nav-link-quiet" onClick={() => setOpen(false)}>{label}</NavLink>
+              to.startsWith('/#')
+                ? <a key={to} href={to} className="nav-link-quiet" onClick={() => setOpen(false)}>{label}</a>
+                : <NavLink key={to} to={to} end={to === '/'} className="nav-link-quiet" onClick={() => setOpen(false)}>{label}</NavLink>
             ))}
             {!user && <Link to="/login" className="nav-link-quiet" onClick={() => setOpen(false)}>Log in</Link>}
           </nav>
@@ -65,7 +72,7 @@ export default function PublicLayout({ settings }) {
           <div className="footer-top">
             <div>
               <div className="brand footer-brand">
-                <span className="brand-mark">TI</span>
+                <BrandMark />
                 <span>
                   <strong>Tech Inclusive</strong>
                   <small>Learn. Build. Get Certified.</small>

@@ -4,17 +4,23 @@ import api, { inr } from '../api';
 import Seo from '../components/Seo';
 
 const steps = [
-  ['Choose a program', 'Pick a four-week track that matches your branch, from web and Laravel to AI, data or Flutter.'],
-  ['Register and pay', 'Create your student account, confirm the fee, and pay through Razorpay. Enrolment opens only after the server verifies the payment.'],
-  ['Learn and submit', 'Work through weekly modules, upload assignments, and push your final project to GitHub.'],
-  ['Get evaluated', 'Your mentor reviews the work. A certificate is issued only after completion, not after payment.'],
+  ['Choose a program', 'Select a three-month virtual internship in the technology you want to practise.'],
+  ['Register and pay', 'Add your college details. The internship starts only after Razorpay payment is verified.'],
+  ['Learn and build', 'Work through monthly modules, assignments and a practical final project.'],
+  ['Get certified', 'An admin reviews the completed work. The certificate is not issued at payment.'],
+];
+
+const months = [
+  ['01', 'Fundamentals', 'Core concepts, learning materials and the first practical exercises.'],
+  ['02', 'Practical learning', 'Hands-on work, technical assignments and a smaller build.'],
+  ['03', 'Final project', 'A real project, documentation and the submission used for completion.'],
 ];
 
 const reasons = [
-  ['Studio, not a content dump', 'Tech Inclusive builds software, AI, web and mobile products in Vadodara. Internship tasks follow that delivery style.'],
-  ['A finish line you can prove', 'Every track ends with a practical project, a GitHub repository and mentor feedback.'],
-  ['Clear rules for the certificate', 'Modules, assignments and the project must be completed and evaluated. Paying the fee does not print a certificate.'],
-  ['Built for college calendars', 'Four weeks, virtual, with batches, deadlines and a dashboard so you can see what is still open.'],
+  ['Structured, not open-ended', 'Every program has a published fee, duration, curriculum and completion rules.'],
+  ['Work you can show', 'Assignments and the final project are submitted in the hub, with GitHub where the work is code.'],
+  ['A certificate with a record', 'Completion certificates carry a unique ID and a public QR check. Payment alone does not create one.'],
+  ['Built in Vadodara', 'Tech Inclusive is a product studio. The internship follows that delivery style, virtually.'],
 ];
 
 export default function Home() {
@@ -27,42 +33,33 @@ export default function Home() {
 
   const stats = home?.stats;
   const programs = home?.programs || [];
-  const testimonials = home?.testimonials || [];
   const faqs = home?.faqs || [];
 
   return (
-    <>
-      <Seo
-        title="Launch your IT career"
-        description="Industry-oriented virtual internships from Tech Inclusive in Vadodara. Learn, build a project, and get certified after evaluation."
-      />
+    <div className="home">
+      <Seo title="Build your future in technology" description="Three-month virtual internship programs from Tech Inclusive for aspiring technology professionals." />
       <section className="hero">
         <div className="container">
           <div className="hero-grid">
             <div>
-              <div className="kicker"><i className="bi bi-mortarboard" /> Learn. Build. Get Certified.</div>
-              <h1 className="display">Launch your IT career with industry-oriented virtual internships.</h1>
-              <p className="lede">Four-week programs from a Vadodara product studio. You study the module, submit the work, and earn a certificate only when a mentor signs off.</p>
+              <div className="kicker">Tech Inclusive Internship Hub</div>
+              <h1 className="display">Build your future in technology.</h1>
+              <p className="lede">A three-month virtual internship. Written lessons, practical work, and a certificate only after the program is complete.</p>
               <div className="d-flex gap-2 flex-wrap mt-4">
-                <Link to="/programs" className="btn btn-violet">Explore programs</Link>
-                <Link to="/register" className="btn btn-line">Apply now</Link>
+                <Link to="/programs" className="btn btn-violet">Explore internship programs</Link>
+                <a href="#how" className="btn btn-line">How it works</a>
               </div>
             </div>
-            <div className="mock">
-              <div className="mock-top">
-                <span /><span /><span />
-                <em>Student dashboard</em>
-              </div>
-              <div className="mock-row">
-                <div className="d-flex justify-content-between"><span>Web Development</span><span>Week 2</span></div>
-                <div className="bar mt-2"><span /></div>
-              </div>
-              <div className="mock-row d-flex justify-content-between"><span>Assignment</span><span>Submitted</span></div>
-              <div className="mock-row d-flex justify-content-between"><span>Project</span><span>GitHub linked</span></div>
-              <div className="mock-row d-flex justify-content-between"><span>Certificate</span><span>After evaluation</span></div>
+            <div className="stage" aria-hidden="true">
+              <article className="stage-sheet">
+                <img src="/logo-mark.svg" alt="" />
+                <div className="stage-kicker">Certificate of internship completion</div>
+                <strong>Issued when the work is finished</strong>
+                <p>Three months of study, an approved project, and a public QR check. Payment alone does not print it.</p>
+              </article>
             </div>
           </div>
-          <div className="stat-strip mt-5">
+          <div className="stat-strip">
             <div><strong>{stats ? stats.students : '—'}</strong><span>Registered students</span></div>
             <div><strong>{stats ? stats.active_enrollments : '—'}</strong><span>Active enrolments</span></div>
             <div><strong>{stats ? stats.programs : '—'}</strong><span>Open programs</span></div>
@@ -72,28 +69,29 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="section" id="programs">
+      <section className="section section-paper" id="programs">
         <div className="container">
           <div className="d-flex justify-content-between align-items-end mb-4 flex-wrap gap-3">
             <div>
               <div className="kicker">Programs</div>
-              <h2 className="display">Ten tracks. One standard.</h2>
+              <h2 className="display">Choose a three-month program</h2>
+              <p className="home-intro">Each program has a published fee, a written curriculum, and a project you submit in the hub.</p>
             </div>
             <Link to="/programs" className="btn btn-line">View all programs</Link>
           </div>
           <div className="row g-3">
             {programs.slice(0, 6).map((program) => (
               <div className="col-md-6 col-lg-4" key={program.id}>
-                <Link to={`/programs/${program.slug}`} className="program-card d-block">
+                <Link to={`/programs/${program.slug}`} className="program-card home-program">
                   <div className="d-flex justify-content-between mb-3">
                     <span className="icon-blob"><i className={`bi ${program.icon || 'bi-code-slash'}`} /></span>
-                    <span className="chip">{program.duration_weeks} weeks</span>
+                    <span className="chip">{program.duration_label || `${program.duration_weeks} weeks`}</span>
                   </div>
                   <h3 className="h5">{program.title}</h3>
-                  <p className="text-secondary small">{program.summary}</p>
-                  <div className="d-flex justify-content-between align-items-center">
+                  <p className="text-secondary small flex-grow-1">{program.summary}</p>
+                  <div className="d-flex justify-content-between align-items-center mt-2">
                     <span className="price">{inr(program.fee)}</span>
-                    <span className="text-primary fw-semibold">Details</span>
+                    <span className="text-primary fw-semibold">Explore</span>
                   </div>
                 </Link>
               </div>
@@ -102,10 +100,11 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="section section-paper" id="how">
+      <section className="section" id="how">
         <div className="container">
           <div className="kicker">How it works</div>
-          <h2 className="display mb-4">From application to certificate</h2>
+          <h2 className="display mb-2">How the internship works</h2>
+          <p className="home-intro">Enrolment starts after payment. The certificate waits until the work and the three months are complete.</p>
           <div className="step-grid">
             {steps.map(([title, copy], index) => (
               <article className="step" key={title}>
@@ -118,12 +117,29 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="section section-paper">
+        <div className="container">
+          <div className="kicker">Curriculum</div>
+          <h2 className="display mb-2">Three months, in order</h2>
+          <p className="home-intro">The same shape in every program: foundations, practical work, then the project that closes the internship.</p>
+          <div className="journey">
+            {months.map(([no, title, copy]) => (
+              <article className="journey-card" key={no}>
+                <strong>Month {no}</strong>
+                <h3 className="h5 mb-1">{title}</h3>
+                <p className="text-secondary mb-0">{copy}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <section className="section why-section">
         <div className="container why-grid">
           <div>
             <div className="kicker">Why Tech Inclusive</div>
-            <h2 className="display">Practice that looks like client work.</h2>
-            <p className="text-secondary">The company designs and ships digital products for startups and SMEs. The internship uses that same loop: a brief, a build, a review.</p>
+            <h2 className="display">A studio standard for virtual training</h2>
+            <p className="text-secondary">The company builds software, web, mobile and AI products in Vadodara. Internships use the same expectation: a scoped brief and a finished piece of work.</p>
           </div>
           <div className="why-list">
             {reasons.map(([title, copy]) => (
@@ -136,59 +152,11 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="section section-paper">
-        <div className="container">
-          <div className="kicker">Student stories</div>
-          <h2 className="display mb-4">From completed cohorts</h2>
-          {testimonials.length === 0 ? (
-            <div className="panel p-4">
-              <p className="mb-0 text-secondary">Stories are published here only after a student finishes a cohort and agrees to be quoted. Nothing is shown until that record exists.</p>
-            </div>
-          ) : (
-            <div className="row g-3">
-              {testimonials.map((item) => (
-                <div className="col-md-4" key={item.id}>
-                  <article className="story p-4 h-100">
-                    <p>“{item.content}”</p>
-                    <strong>{item.name}</strong>
-                    <div className="small text-secondary">{item.role}{item.program ? ` · ${item.program}` : ''}</div>
-                  </article>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
-
-      <section className="section" id="pricing">
-        <div className="container">
-          <div className="row g-4 align-items-center">
-            <div className="col-lg-5">
-              <div className="kicker">Pricing</div>
-              <h2 className="display">One fee per program.</h2>
-              <p className="text-secondary">The default fee is ₹2,999 for four weeks. Admins can change a program’s fee, duration and coupons. You always pay the price stored for that program.</p>
-            </div>
-            <div className="col-lg-7">
-              <div className="row g-3">
-                {programs.slice(0, 4).map((program) => (
-                  <div className="col-sm-6" key={program.id}>
-                    <div className="price-card p-3 h-100">
-                      <div className="text-secondary small">{program.duration_weeks} weeks</div>
-                      <h3 className="h6">{program.title}</h3>
-                      <div className="price">{inr(program.fee)}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="section section-paper" id="faq">
+      <section className="section" id="faq">
         <div className="container col-lg-8">
           <div className="kicker">FAQs</div>
-          <h2 className="display mb-4">Before you apply</h2>
+          <h2 className="display mb-2">Questions</h2>
+          <p className="home-intro">Fees, duration, and when a certificate is actually issued.</p>
           <div className="accordion" id="faq">
             {faqs.map((faq, index) => (
               <div className="accordion-item faq-item mb-2" key={faq.id}>
@@ -202,9 +170,22 @@ export default function Home() {
                 </div>
               </div>
             ))}
+            {faqs.length === 0 && <div className="empty">Questions will appear when the catalogue is available.</div>}
           </div>
         </div>
       </section>
-    </>
+
+      <section className="section pt-0">
+        <div className="container">
+          <div className="cta-band">
+            <div>
+              <h2 className="display">Start a three-month virtual internship</h2>
+              <p>Choose a program, register with your college details, and pay the published fee.</p>
+            </div>
+            <Link to="/programs" className="btn btn-violet">Explore Internship Programs</Link>
+          </div>
+        </div>
+      </section>
+    </div>
   );
 }

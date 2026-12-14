@@ -2,10 +2,10 @@ const cities = {
   vadodara: {
     name: 'Vadodara',
     title: 'Virtual IT internships for Vadodara students',
-    intro: 'Tech Inclusive is based on Sama–Savli Road in Vadodara. Students from MSU, Parul, ITM, Sigma and polytechnics across the city can join the same mentor-led virtual cohort without relocating.',
+    intro: 'Tech Inclusive is based on Sama–Savli Road in Vadodara. Students from MSU, Parul, ITM, Sigma and polytechnics across the city can join the same self-paced virtual internship without relocating.',
     points: [
       'The studio already builds web, mobile, AI and cloud products for Vadodara businesses, so internship projects follow the same delivery habits: scoped requirements, GitHub, and a review.',
-      'Batches are online, with mentors available during Mon–Sat working hours. You can attend from a hostel in Fatehgunj, a lab in Waghodia or home in Alkapuri.',
+      'The internship is online and self-paced. You can work from a hostel in Fatehgunj, a lab in Waghodia or home in Alkapuri.',
       'Final projects are practical: a business website, a Laravel API, a Flutter screen flow or a small prediction model — work you can show a Vadodara employer.',
     ],
   },
@@ -14,9 +14,9 @@ const cities = {
     title: 'Virtual internships for Ahmedabad students',
     intro: 'Ahmedabad has a dense mix of product startups, textile exporters and campus talent from DA-IICT, Nirma, CEPT and Gujarat University. This internship is remote, so you stay in the city and still ship a reviewed project.',
     points: [
-      'The four-week plan is built for students who already juggle college in Navrangpura, Gandhinagar or the SG Highway and need evening-friendly milestones.',
+      'The three-month plan is built for students who already juggle college in Navrangpura, Gandhinagar or the SG Highway and need evening-friendly milestones.',
       'Project briefs lean on problems Ahmedabad companies actually pay for: catalogues, admin dashboards, and simple analytics on sales data.',
-      'You submit on GitHub. Mentors in the Tech Inclusive team review the repository, not a screenshot folder.',
+      'You submit on GitHub. The Tech Inclusive team reviews the repository, not a screenshot folder.',
     ],
   },
   surat: {
@@ -35,7 +35,7 @@ const cities = {
     intro: 'Rajkot is an engineering and manufacturing city. Students from Marwadi, RK University and Atmiya often look for software practice that still respects a machine-shop or auto-parts context.',
     points: [
       'Python and analytics tracks use straightforward operational data: orders, delays, and simple forecasts — the kind of file a Rajkot SME already has.',
-      'The internship is four weeks, virtual, and ends with a mentor-evaluated project rather than a payment receipt.',
+      'The internship is three months, virtual, and ends with an approved project rather than a payment receipt.',
       'Cyber security and Java tracks are available when a batch is open. Fees and dates are the ones published on the program page.',
     ],
   },

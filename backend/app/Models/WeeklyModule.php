@@ -8,11 +8,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class WeeklyModule extends Model
 {
-    protected $fillable = ['program_id', 'batch_id', 'week_number', 'title', 'description'];
+    protected $fillable = ['program_id', 'batch_id', 'week_number', 'month_number', 'title', 'description'];
 
     public function materials(): HasMany
     {
         return $this->hasMany(LearningMaterial::class, 'module_id');
+    }
+
+    public function lessons(): HasMany
+    {
+        return $this->hasMany(Lesson::class, 'module_id')->orderBy('position');
     }
 
     public function program(): BelongsTo

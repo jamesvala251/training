@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-r
 import api, { errMsg } from '../api';
 import { useAuth } from '../AuthContext';
 import Seo from '../components/Seo';
+import BrandMark from '../components/BrandMark';
 
 const degrees = ['BE', 'BTech', 'BCA', 'MCA', 'BSc IT', 'BSc', 'MSc', 'Diploma', 'Other'];
 
@@ -11,7 +12,7 @@ function Shell({ children, title }) {
     <div className="auth-wrap">
       <aside className="auth-aside">
         <div>
-          <div className="brand-mark mb-4">TI</div>
+          <BrandMark className="mb-4" />
           <h1 className="display" style={{ fontSize: '3rem' }}>{title}</h1>
           <p>Learn. Build. Get Certified. Virtual internships from Tech Inclusive, Vadodara.</p>
         </div>

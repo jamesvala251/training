@@ -29,7 +29,7 @@ export default function Contact() {
         <div className="row g-4">
           <div className="col-lg-5">
             <div className="kicker">Contact</div>
-            <h1 className="display">Talk to the studio.</h1>
+            <h1 className="display">Talk with Tech Inclusive.</h1>
             <p><i className="bi bi-envelope me-2" /> <a href="mailto:info@techinclusive.com">info@techinclusive.com</a></p>
             <p><i className="bi bi-telephone me-2" /> <a href="tel:+919974814949">+91 99748 14949</a></p>
             <p><i className="bi bi-geo-alt me-2" /> 422, 4th Floor, B/H McDonald Complex, Orchid Plaza, Sama–Savli Road, Vadodara, Gujarat 390024</p>

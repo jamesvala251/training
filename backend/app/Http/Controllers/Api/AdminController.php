@@ -130,7 +130,7 @@ class AdminController extends Controller
                 'id' => $batch->id,
                 'name' => $batch->name,
                 'program' => $batch->program->title,
-                'mentor' => $batch->mentor->name,
+                'mentor' => $batch->mentor?->name ?? 'Not assigned',
                 'start_date' => $batch->start_date->toDateString(),
                 'end_date' => $batch->end_date->toDateString(),
                 'max_students' => $batch->max_students,
@@ -147,7 +147,7 @@ class AdminController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:160'],
             'program_id' => ['required', 'exists:internship_programs,id'],
-            'mentor_id' => ['required', Rule::exists('users', 'id')->where('role', 'mentor')],
+            'mentor_id' => ['nullable', Rule::exists('users', 'id')->where('role', 'mentor')],
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date', 'after:start_date'],
             'enrollment_deadline' => ['required', 'date', 'before_or_equal:start_date'],
@@ -246,29 +246,48 @@ class AdminController extends Controller
             'data' => $rows->map(fn ($row) => [
                 'id' => $row->id,
                 'title' => $row->title,
-                'batch' => $row->batch->name,
+                'batch' => $row->batch?->name ?? 'Self-paced',
                 'week_number' => $row->week_number,
                 'deadline' => $row->deadline->toDateString(),
             ]),
             'batches' => InternshipBatch::orderBy('name')->get(['id', 'name']),
+            'programs' => InternshipProgram::orderBy('title')->get(['id', 'title']),
         ]);
     }
 
     public function storeAssignment(Request $request)
     {
+        $request->merge([
+            'batch_id' => $request->input('batch_id') ?: null,
+            'program_id' => $request->input('program_id') ?: null,
+        ]);
         $data = $request->validate([
             'title' => ['required', 'string', 'max:160'],
-            'batch_id' => ['required', 'exists:internship_batches,id'],
-            'week_number' => ['required', 'integer', 'min:1', 'max:12'],
+            'program_id' => ['nullable', 'exists:internship_programs,id'],
+            'batch_id' => ['nullable', 'exists:internship_batches,id'],
+            'week_number' => ['required', 'integer', 'min:1', 'max:16'],
+            'month_number' => ['nullable', 'integer', 'min:1', 'max:12'],
             'description' => ['required', 'string'],
             'instructions' => ['required', 'string'],
             'deadline' => ['required', 'date'],
             'total_marks' => ['required', 'integer', 'min:1', 'max:100'],
             'criteria' => ['required', 'string'],
         ]);
-        $batch = InternshipBatch::findOrFail($data['batch_id']);
-        $assignment = Assignment::create([...$data, 'program_id' => $batch->program_id]);
-        foreach ($batch->enrollments()->where('payment_status', 'paid')->with('user')->get() as $enrollment) {
+        $batch = $data['batch_id'] ? InternshipBatch::findOrFail($data['batch_id']) : null;
+        $programId = $batch?->program_id ?? $data['program_id'] ?? null;
+        if (! $programId) {
+            return response()->json(['message' => 'Choose a program or a batch.'], 422);
+        }
+        $assignment = Assignment::create([
+            ...$data,
+            'program_id' => $programId,
+            'batch_id' => $batch?->id,
+            'month_number' => $data['month_number'] ?? null,
+        ]);
+        $listeners = $batch
+            ? $batch->enrollments()->where('payment_status', 'paid')->with('user')->get()
+            : Enrollment::where('program_id', $programId)->whereNull('batch_id')->where('payment_status', 'paid')->with('user')->get();
+        foreach ($listeners as $enrollment) {
             Hub::notify($enrollment->user, 'assignment', 'New assignment', $assignment->title.' is due '.$assignment->deadline->toDateString().'.');
         }
 
@@ -337,31 +356,67 @@ class AdminController extends Controller
         return response()->json(['message' => 'Coupon saved.'], 201);
     }
 
-    public function certificateIndex()
+    public function certificateIndex(Request $request)
     {
-        $rows = Certificate::with('user', 'program')->latest()->get();
+        $query = Certificate::with('user', 'program', 'reissuedFrom')->withCount('verifications')->latest('issue_date');
+        $search = trim((string) $request->query('q', ''));
+        if ($search !== '') {
+            $term = '%'.addcslashes($search, '%_\\').'%';
+            $query->where(function ($inner) use ($term) {
+                $inner->where('certificate_code', 'like', $term)
+                    ->orWhereHas('user', fn ($users) => $users->where('name', 'like', $term));
+            });
+        }
+        if ($request->filled('program_id')) {
+            $query->where('program_id', $request->integer('program_id'));
+        }
+        if ($request->filled('from')) {
+            $query->whereDate('issue_date', '>=', $request->date('from'));
+        }
+        if ($request->filled('to')) {
+            $query->whereDate('issue_date', '<=', $request->date('to'));
+        }
 
-        return response()->json(['data' => $rows->map(fn ($row) => [
-            'id' => $row->id,
-            'certificate_id' => $row->certificate_code,
-            'student' => $row->user->name,
-            'program' => $row->program->title,
-            'revoked' => (bool) $row->revoked_at,
-            'revoke_reason' => $row->revoke_reason,
-        ])]);
+        $rows = $query->get();
+
+        return response()->json([
+            'data' => $rows->map(fn ($row) => [
+                'id' => $row->id,
+                'certificate_id' => $row->certificate_code,
+                'student' => $row->user->name,
+                'program' => $row->program->title,
+                'program_id' => $row->program_id,
+                'issue_date' => $row->issue_date->toDateString(),
+                'start_date' => $row->start_date->toDateString(),
+                'end_date' => $row->end_date->toDateString(),
+                'revoked' => (bool) $row->revoked_at,
+                'revoke_reason' => $row->revoke_reason,
+                'revoked_at' => optional($row->revoked_at)?->toDateString(),
+                'reissue_reason' => $row->reissue_reason,
+                'reissued_from' => $row->reissuedFrom?->certificate_code,
+                'verify_url' => $row->verification_token ? \App\Support\Hub::certificateVerifyUrl($row->verification_token) : null,
+                'verifications' => $row->verifications_count,
+            ]),
+            'programs' => InternshipProgram::orderBy('title')->get(['id', 'title']),
+        ]);
     }
 
     public function eligible()
     {
-        $rows = Enrollment::with('user', 'program')->where('payment_status', 'paid')->get()->filter(function ($enrollment) {
-            return $this->progress->eligibility($enrollment)['eligible'];
-        })->values();
+        $rows = Enrollment::with('user', 'program')->where('payment_status', 'paid')->get()->map(function ($enrollment) {
+            $check = $this->progress->eligibility($enrollment);
+            $ready = collect($check['checks'])->except(['completion_approved', 'not_issued'])->every(fn ($ok) => $ok === true);
 
-        return response()->json(['data' => $rows->map(fn ($row) => [
-            'enrollment_id' => $row->id,
-            'student' => $row->user->name,
-            'program' => $row->program->title,
-        ])]);
+            return $ready && $check['checks']['not_issued'] ? [
+                'enrollment_id' => $enrollment->id,
+                'student' => $enrollment->user->name,
+                'program' => $enrollment->program->title,
+                'completion_approved' => $check['checks']['completion_approved'],
+                'checks' => $check['checks'],
+            ] : null;
+        })->filter()->values();
+
+        return response()->json(['data' => $rows]);
     }
 
     public function issueCertificate(Request $request)
@@ -483,7 +538,8 @@ class AdminController extends Controller
             'title' => ['required', 'string', 'max:160'],
             'summary' => ['required', 'string', 'max:280'],
             'description' => ['required', 'string'],
-            'duration_weeks' => ['required', 'integer', 'min:1', 'max:24'],
+            'duration_weeks' => ['required', 'integer', 'min:1', 'max:52'],
+            'duration_days' => ['nullable', 'integer', 'min:1', 'max:366'],
             'fee' => ['required', 'numeric', 'min:0'],
             'skills' => ['required', 'array', 'min:1'],
             'skills.*' => ['string', 'max:80'],
@@ -495,6 +551,8 @@ class AdminController extends Controller
             'is_active' => ['required', 'boolean'],
         ]);
         $data['icon'] = $data['icon'] ?: 'bi-code-slash';
+        $data['duration_days'] = $data['duration_days'] ?? ($data['duration_weeks'] * 7);
+        $data['delivery_mode'] = 'Virtual / Online';
 
         return $data;
     }
@@ -514,18 +572,24 @@ class AdminController extends Controller
 
     private function seedModules(InternshipProgram $program): void
     {
-        $weeks = [
-            [1, 'Introduction and fundamentals', 'Tools, repository setup and the vocabulary of this track.'],
-            [2, 'Practical learning and assignments', 'Guided exercises and the first marked assignment.'],
-            [3, 'Industry-oriented project development', 'Build the project brief the way a client delivery is scoped.'],
-            [4, 'Final project submission and evaluation', 'Submit the repository, report and walkthrough for mentor review.'],
+        $months = [
+            [1, 'Month 1 · Fundamentals', 'Introduction, learning materials and the first practical exercises.'],
+            [2, 'Month 2 · Practical implementation', 'Advanced concepts, technical assignments and a mini project.'],
+            [3, 'Month 3 · Final project', 'Project requirements, development, documentation and final submission.'],
         ];
-        foreach (array_slice($weeks, 0, $program->duration_weeks) as [$week, $title, $description]) {
+        foreach ($months as [$number, $title, $summary]) {
+            \App\Models\ProgramMonth::create([
+                'program_id' => $program->id,
+                'month_number' => $number,
+                'title' => $title,
+                'summary' => $summary,
+            ]);
             WeeklyModule::create([
                 'program_id' => $program->id,
-                'week_number' => $week,
+                'week_number' => $number,
+                'month_number' => $number,
                 'title' => $title,
-                'description' => $description,
+                'description' => $summary,
             ]);
         }
     }

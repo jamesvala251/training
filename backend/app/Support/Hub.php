@@ -43,4 +43,11 @@ class Hub
     {
         return rtrim((string) config('app.frontend_url'), '/').'/'.ltrim($path, '/');
     }
+
+    public static function certificateVerifyUrl(string $token): string
+    {
+        $base = rtrim((string) config('app.certificate_public_url'), '/');
+
+        return $base.'/verify/'.$token;
+    }
 }

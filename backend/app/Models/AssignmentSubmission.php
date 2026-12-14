@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class AssignmentSubmission extends Model
 {
     protected $fillable = [
-        'assignment_id', 'user_id', 'file_path', 'github_url', 'description',
+        'assignment_id', 'user_id', 'file_path', 'github_url', 'live_url', 'description',
         'status', 'marks', 'feedback', 'allow_resubmit', 'reviewed_by', 'reviewed_at',
     ];
 

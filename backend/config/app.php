@@ -56,6 +56,8 @@ return [
 
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:5173'),
 
+    'certificate_public_url' => env('CERTIFICATE_PUBLIC_URL', 'https://training.techinclusive.com'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Assignment;
+use App\Models\ProgramMonth;
 use App\Models\Faq;
 use App\Models\InternshipBatch;
 use App\Models\InternshipProgram;
@@ -54,10 +55,9 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $weeks = [
-            [1, 'Introduction and fundamentals', 'Set up the tools, repository and the core ideas for this track.'],
-            [2, 'Practical learning and assignments', 'Work through guided exercises and submit the marked assignment.'],
-            [3, 'Industry-oriented project development', 'Build the project brief with the same scope a small client delivery would have.'],
-            [4, 'Final project submission and evaluation', 'Submit the GitHub repository, report and walkthrough for mentor review.'],
+            [1, 1, 'Month 1 · Fundamentals', 'Introduction, learning materials, practical exercises and the first assignments.'],
+            [2, 2, 'Month 2 · Practical implementation', 'Advanced concepts, hands-on exercises, technical assignments and a mini project.'],
+            [3, 3, 'Month 3 · Final project', 'Project requirements, development, documentation and final submission.'],
         ];
 
         foreach ($this->catalog() as $item) {
@@ -68,10 +68,14 @@ class DatabaseSeeder extends Seeder
                 'is_active' => true,
             ]);
 
-            foreach ($weeks as [$number, $title, $description]) {
+            foreach ($weeks as [$number, $month, $title, $description]) {
+                ProgramMonth::updateOrCreate(
+                    ['program_id' => $program->id, 'month_number' => $month],
+                    ['title' => $title, 'summary' => $description]
+                );
                 $module = WeeklyModule::updateOrCreate(
                     ['program_id' => $program->id, 'batch_id' => null, 'week_number' => $number],
-                    ['title' => $title, 'description' => $description.' '.$program->title.'.']
+                    ['month_number' => $month, 'title' => $title, 'description' => $description.' '.$program->title.'.']
                 );
                 if ($number === 1) {
                     LearningMaterial::updateOrCreate(
@@ -94,10 +98,24 @@ class DatabaseSeeder extends Seeder
             );
 
             Assignment::updateOrCreate(
+                ['program_id' => $program->id, 'batch_id' => null, 'title' => 'Month 1 practical assignment'],
+                [
+                    'week_number' => 4,
+                    'month_number' => 1,
+                    'description' => 'Complete the fundamentals exercise for '.$program->title.' and describe what you built.',
+                    'instructions' => 'Upload a PDF or ZIP, or paste a GitHub repository URL, and explain the work.',
+                    'deadline' => now()->addDays(30)->toDateString(),
+                    'total_marks' => 20,
+                    'criteria' => 'The submission answers the brief and the write-up matches the files or repository.',
+                ]
+            );
+
+            Assignment::updateOrCreate(
                 ['batch_id' => $batch->id, 'title' => 'Week 1 checkpoint'],
                 [
                     'program_id' => $program->id,
                     'week_number' => 1,
+                    'month_number' => 1,
                     'description' => 'Show the setup for '.$program->title.' and a small exercise from the week 1 notes.',
                     'instructions' => 'Upload a PDF or ZIP, or paste the GitHub repository link, and describe what you built.',
                     'deadline' => '2027-01-17',
@@ -108,11 +126,11 @@ class DatabaseSeeder extends Seeder
         }
 
         $faqs = [
-            ['How long is an internship?', 'Each program is four weeks unless an admin changes that program’s duration. The dates you see on a batch are the ones that apply to you.'],
-            ['When is the certificate issued?', 'After you finish the modules, your assignments are approved, your project is evaluated, and your mentor records a recommendation. Paying the fee does not create a certificate.'],
+            ['How long is an internship?', 'Each program runs for three months (about 90 days) unless an admin changes that program’s duration. Your offer letter records the start and end dates that apply to you.'],
+            ['When is the certificate issued?', 'After your payment is verified, you finish the required modules, your assignments and final project are approved, and the program duration is complete. Paying the fee issues an offer letter, not a completion certificate.'],
             ['Is the internship online?', 'Yes. Tech Inclusive is in Vadodara, and the internship itself is virtual. You submit work on GitHub and in the dashboard.'],
             ['Can I join more than one program?', 'Yes. Each application is a separate enrolment and a separate payment.'],
-            ['What does the fee cover?', 'The published program fee covers that cohort’s modules, mentor review and, if you complete the work, the certificate. The default fee is ₹2,999 until an admin changes it.'],
+            ['What does the fee cover?', 'The published program fee covers the self-paced virtual internship, learning activities, project work and, if you complete the requirements, the completion certificate. The default fee is ₹2,999 until an admin changes it. It is not a job offer.'],
         ];
         foreach ($faqs as $index => [$question, $answer]) {
             Faq::updateOrCreate(['question' => $question], ['answer' => $answer, 'sort_order' => $index + 1, 'is_published' => true]);
@@ -155,8 +173,10 @@ class DatabaseSeeder extends Seeder
         return [
             'title' => $title,
             'summary' => $summary,
-            'description' => $summary.' The four weeks move from setup, to a marked exercise, to the project, to mentor evaluation. Work is submitted in the Internship Hub and, where it is code, on GitHub.',
-            'duration_weeks' => 4,
+            'description' => $summary.' The three months move from fundamentals, to practical implementation, to a final project. Work is submitted in the Internship Hub and, where it is code, on GitHub.',
+            'duration_weeks' => 12,
+            'duration_days' => 90,
+            'delivery_mode' => 'Virtual / Online',
             'skills' => $skills,
             'outcomes' => $outcomes,
             'project_details' => $project,

@@ -11,6 +11,7 @@ class Enrollment extends Model
     protected $fillable = [
         'user_id', 'program_id', 'batch_id', 'status', 'payment_status',
         'progress_percent', 'start_date', 'end_date', 'recommended_at', 'recommendation_note',
+        'early_completion_authorized_at', 'early_completion_reason', 'completion_approved_at', 'completion_approved_by',
     ];
 
     protected function casts(): array
@@ -19,6 +20,8 @@ class Enrollment extends Model
             'start_date' => 'date',
             'end_date' => 'date',
             'recommended_at' => 'datetime',
+            'early_completion_authorized_at' => 'datetime',
+            'completion_approved_at' => 'datetime',
         ];
     }
 
@@ -40,5 +43,10 @@ class Enrollment extends Model
     public function projects(): HasMany
     {
         return $this->hasMany(ProjectSubmission::class);
+    }
+
+    public function offerLetters(): HasMany
+    {
+        return $this->hasMany(OfferLetter::class);
     }
 }

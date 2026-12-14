@@ -49,7 +49,7 @@ class PublicController extends Controller
                 'end_date' => $batch->end_date->toDateString(),
                 'enrollment_deadline' => $batch->enrollment_deadline->toDateString(),
                 'seats_left' => max(0, $batch->max_students - $batch->enrollments_count),
-                'mentor' => $batch->mentor->name,
+                'mentor' => $batch->mentor?->name,
             ]);
 
         return response()->json(['data' => [
@@ -59,7 +59,8 @@ class PublicController extends Controller
             'outcomes' => $program->outcomes,
             'project_details' => $program->project_details,
             'prerequisites' => $program->prerequisites,
-            'modules' => $program->modules()->whereNull('batch_id')->orderBy('week_number')->get(['week_number', 'title', 'description']),
+            'months' => $program->months()->orderBy('month_number')->get(['month_number', 'title', 'summary']),
+            'modules' => $program->modules()->whereNull('batch_id')->orderBy('month_number')->orderBy('week_number')->get(['week_number', 'month_number', 'title', 'description']),
             'batches' => $batches,
         ]]);
     }
@@ -87,9 +88,25 @@ class PublicController extends Controller
 
     public function verifyCertificate(Request $request, string $code)
     {
-        $certificate = Certificate::with('user', 'program')->where('certificate_code', $code)->first();
+        $certificate = Certificate::with('user', 'program', 'enrollment')->where('certificate_code', $code)->first();
+
+        return $this->verificationResponse($request, $certificate);
+    }
+
+    public function verifyCertificateToken(Request $request, string $token)
+    {
+        $certificate = null;
+        if (preg_match('/^[a-f0-9]{64}$/', $token)) {
+            $certificate = Certificate::with('user', 'program', 'enrollment')->where('verification_token', $token)->first();
+        }
+
+        return $this->verificationResponse($request, $certificate);
+    }
+
+    private function verificationResponse(Request $request, ?Certificate $certificate)
+    {
         if (! $certificate) {
-            return response()->json(['message' => 'No certificate matches that ID.'], 404);
+            return response()->json(['message' => 'Certificate not found.'], 404);
         }
 
         $certificate->verifications()->create([
@@ -98,16 +115,20 @@ class PublicController extends Controller
             'created_at' => now(),
         ]);
 
+        $completed = $certificate->enrollment?->completion_approved_at ?? $certificate->end_date;
+
         return response()->json(['data' => [
             'certificate_id' => $certificate->certificate_code,
             'student_name' => $certificate->user->name,
             'program_name' => $certificate->program->title,
             'issue_date' => $certificate->issue_date->toDateString(),
-            'duration' => $certificate->program->duration_weeks.' weeks',
+            'completion_date' => $completed?->toDateString(),
+            'duration' => $certificate->start_date->format('d F Y').' to '.$certificate->end_date->format('d F Y'),
+            'internship_duration' => '3 months',
             'completion_status' => $certificate->revoked_at ? 'Revoked' : 'Completed',
+            'signatory' => 'J.M. Vala, Director',
             'revoked' => (bool) $certificate->revoked_at,
             'revoked_at' => optional($certificate->revoked_at)?->toDateString(),
-            'revoke_reason' => $certificate->revoke_reason,
         ]]);
     }
 
@@ -146,6 +167,9 @@ class PublicController extends Controller
             'summary' => $program->summary,
             'fee' => $program->fee,
             'duration_weeks' => $program->duration_weeks,
+            'duration_days' => $program->duration_days,
+            'duration_label' => $program->durationLabel(),
+            'delivery_mode' => $program->delivery_mode,
             'icon' => $program->icon,
             'is_active' => $program->is_active,
             'open_batches' => $program->batches()->where('status', 'open')->whereDate('enrollment_deadline', '>=', today())->count(),

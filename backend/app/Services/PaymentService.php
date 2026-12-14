@@ -110,13 +110,16 @@ class PaymentService
             }
 
             $enrollment = Enrollment::whereKey($locked->enrollment_id)->lockForUpdate()->first();
-            $batch = $enrollment?->batch;
-            $enrollment?->forceFill([
-                'status' => 'active',
-                'payment_status' => 'paid',
-                'start_date' => $batch?->start_date,
-                'end_date' => $batch?->end_date,
-            ])->save();
+            if ($enrollment) {
+                $enrollment->loadMissing('program', 'batch');
+                $dates = $this->internshipDates($enrollment);
+                $enrollment->forceFill([
+                    'status' => 'active',
+                    'payment_status' => 'paid',
+                    'start_date' => $enrollment->start_date ?? $dates['start'],
+                    'end_date' => $enrollment->end_date ?? $dates['end'],
+                ])->save();
+            }
 
             $newlyPaid = true;
 
@@ -124,7 +127,10 @@ class PaymentService
         });
 
         if ($newlyPaid) {
-            $paid->loadMissing('user', 'program');
+            $paid->loadMissing('user', 'program', 'enrollment');
+            if ($paid->enrollment) {
+                app(OfferLetterService::class)->issueIfAbsent($paid->enrollment->fresh());
+            }
             Hub::notify(
                 $paid->user,
                 'payment',
@@ -240,6 +246,24 @@ class PaymentService
         }
 
         return 'demo_'.Str::uuid();
+    }
+
+    private function internshipDates(Enrollment $enrollment): array
+    {
+        if ($enrollment->batch) {
+            return [
+                'start' => $enrollment->batch->start_date->toDateString(),
+                'end' => $enrollment->batch->end_date->toDateString(),
+            ];
+        }
+
+        $days = max(1, (int) ($enrollment->program->duration_days ?: 90));
+        $start = today();
+
+        return [
+            'start' => $start->toDateString(),
+            'end' => $start->copy()->addDays($days - 1)->toDateString(),
+        ];
     }
 
     private function assertPayable(Payment $payment, ?string $paymentId): void

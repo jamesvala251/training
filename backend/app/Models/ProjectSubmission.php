@@ -9,7 +9,7 @@ class ProjectSubmission extends Model
 {
     protected $fillable = [
         'enrollment_id', 'user_id', 'program_id', 'title', 'description', 'github_url',
-        'demo_url', 'screenshots', 'report_path', 'presentation_path', 'status',
+        'demo_url', 'technology_stack', 'screenshots', 'report_path', 'presentation_path', 'status',
         'marks', 'feedback', 'reviewed_by', 'reviewed_at',
     ];
 

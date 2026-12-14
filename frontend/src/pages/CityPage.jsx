@@ -26,9 +26,9 @@ export default function CityPage() {
             <article key={point} className="panel p-4">{point}</article>
           ))}
         </div>
-        <div className="d-flex gap-2">
-          <Link to="/programs" className="btn btn-violet">See programs</Link>
-          <Link to="/register" className="btn btn-line">Register</Link>
+        <div className="d-flex gap-2 flex-wrap">
+          <Link to="/programs" className="btn btn-violet">Explore Internship Programs</Link>
+          <Link to="/contact" className="btn btn-line">Contact</Link>
         </div>
       </div>
     </section>
